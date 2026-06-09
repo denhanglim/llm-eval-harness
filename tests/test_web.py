@@ -130,3 +130,32 @@ def test_put_cases_roundtrip(client, deps, tmp_path):
 
     res2 = client.get("/api/cases")
     assert res2.json()[0]["input_template"] == "Goodbye {{name}}"
+
+
+def test_post_feedback(client, deps):
+    store, _, _ = deps
+    store.save_output(RunOutput(
+        run_id="r1", case_id="c1", prompt_hash="abc", model="haiku",
+        output="hi", input_tokens=5, output_tokens=5, cost_usd=0.0,
+        created_at="2026-06-09T00:00:00+00:00"
+    ))
+    res = client.post("/api/feedback", json={
+        "run_id": "r1",
+        "case_id": "c1",
+        "rating": "thumbs_up",
+        "notes": "great output",
+    })
+    assert res.status_code == 200
+    assert res.json()["saved"] is True
+
+    entries = store.get_feedback("r1")
+    assert len(entries) == 1
+    assert entries[0].rating.value == "thumbs_up"
+    assert entries[0].notes == "great output"
+
+
+def test_post_feedback_invalid_rating(client):
+    res = client.post("/api/feedback", json={
+        "run_id": "r1", "case_id": "c1", "rating": "bad_value"
+    })
+    assert res.status_code == 422
