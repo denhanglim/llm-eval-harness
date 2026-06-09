@@ -33,3 +33,100 @@ def test_app_starts(client):
     # FastAPI health: any unknown route returns 404 (not 500)
     res = client.get("/api/nonexistent")
     assert res.status_code == 404
+
+
+from evals.schema import RunOutput, Score, ScoreType, FeedbackEntry, FeedbackRating
+
+
+def test_get_runs_empty(client):
+    res = client.get("/api/runs")
+    assert res.status_code == 200
+    assert res.json() == []
+
+
+def test_get_runs_returns_summary(client, deps):
+    store, _, _ = deps
+    store.save_output(RunOutput(
+        run_id="r1", case_id="c1", prompt_hash="abc", model="haiku",
+        output="hi", input_tokens=10, output_tokens=5, cost_usd=0.001,
+        created_at="2026-06-09T00:00:00+00:00"
+    ))
+    store.save_score(Score(run_id="r1", case_id="c1",
+                           scorer_type=ScoreType.EXACT_MATCH, value=1.0))
+    res = client.get("/api/runs")
+    assert res.status_code == 200
+    data = res.json()
+    assert len(data) == 1
+    assert data[0]["run_id"] == "r1"
+    assert data[0]["avg_score"] == pytest.approx(1.0)
+
+
+def test_get_run_detail(client, deps):
+    store, _, _ = deps
+    store.save_output(RunOutput(
+        run_id="r1", case_id="c1", prompt_hash="abc", model="haiku",
+        output="hello", input_tokens=10, output_tokens=5, cost_usd=0.001,
+        created_at="2026-06-09T00:00:00+00:00"
+    ))
+    store.save_score(Score(run_id="r1", case_id="c1",
+                           scorer_type=ScoreType.EXACT_MATCH, value=0.8))
+    res = client.get("/api/runs/r1")
+    assert res.status_code == 200
+    data = res.json()
+    assert data["run_id"] == "r1"
+    assert len(data["outputs"]) == 1
+    assert len(data["scores"]) == 1
+    assert data["outputs"][0]["output"] == "hello"
+    assert data["scores"][0]["value"] == pytest.approx(0.8)
+    assert data["feedback"] == []
+
+
+def test_get_run_detail_404(client):
+    res = client.get("/api/runs/nonexistent")
+    assert res.status_code == 404
+
+
+def test_get_cases(client):
+    res = client.get("/api/cases")
+    assert res.status_code == 200
+    data = res.json()
+    assert isinstance(data, list)
+    assert len(data) >= 1
+    assert "id" in data[0]
+    assert "split" in data[0]
+    assert "rubric" in data[0]
+
+
+def test_put_cases_roundtrip(client, deps, tmp_path):
+    store, registry, _ = deps
+    cases_yaml = tmp_path / "cases.yaml"
+    cases_yaml.write_text(
+        "cases:\n"
+        "  - id: tc-001\n"
+        "    input_template: 'Hello {{name}}'\n"
+        "    variables: {name: World}\n"
+        "    expected_output: null\n"
+        "    rubric:\n"
+        "      scorer_type: exact_match\n"
+        "    split: train\n"
+        "    tags: []\n"
+    )
+    from evals.web.app import app
+    from evals.web import deps as dep_module
+    app.dependency_overrides[dep_module.get_cases_path] = lambda: cases_yaml
+
+    payload = [{
+        "id": "tc-001",
+        "input_template": "Goodbye {{name}}",
+        "variables": {"name": "World"},
+        "expected_output": None,
+        "rubric": {"scorer_type": "exact_match"},
+        "split": "train",
+        "tags": [],
+    }]
+    res = client.put("/api/cases", json=payload)
+    assert res.status_code == 200
+    assert res.json()["saved"] == 1
+
+    res2 = client.get("/api/cases")
+    assert res2.json()[0]["input_template"] == "Goodbye {{name}}"
