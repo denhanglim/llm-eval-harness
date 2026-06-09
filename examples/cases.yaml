@@ -1,0 +1,36 @@
+cases:
+  - id: summarise-short-tc-001
+    input_template: "Summarise this in one sentence: {{text}}"
+    variables:
+      text: "The quick brown fox jumps over the lazy dog. This is a classic pangram used to display fonts."
+    expected_output: "A classic pangram where a fox jumps over a dog, commonly used to display fonts."
+    rubric:
+      scorer_type: semantic
+    split: train
+    tags: [summarisation]
+
+  - id: json-extract-tc-001
+    input_template: "Extract the person's name and age from this text as JSON: {{text}}"
+    variables:
+      text: "Alice is 30 years old and works as an engineer."
+    expected_output: null
+    rubric:
+      scorer_type: structured
+      json_schema:
+        type: object
+        properties:
+          name: { type: string }
+          age: { type: integer }
+        required: [name, age]
+    split: train
+    tags: [extraction, json]
+
+  - id: summarise-short-holdout-001
+    input_template: "Summarise this in one sentence: {{text}}"
+    variables:
+      text: "Machine learning is a subset of artificial intelligence that enables systems to learn from data."
+    expected_output: "Machine learning is an AI branch where systems learn patterns from data."
+    rubric:
+      scorer_type: semantic
+    split: holdout
+    tags: [summarisation]
