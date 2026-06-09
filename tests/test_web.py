@@ -159,3 +159,33 @@ def test_post_feedback_invalid_rating(client):
         "run_id": "r1", "case_id": "c1", "rating": "bad_value"
     })
     assert res.status_code == 422
+
+
+def test_get_prompts_empty(client):
+    res = client.get("/api/prompts")
+    assert res.status_code == 200
+    assert res.json() == []
+
+
+def test_get_prompts_and_lineage(client, deps):
+    _, registry, _ = deps
+    v1 = registry.save("Be concise.")
+    v2 = registry.save("Be concise and accurate.", parent_hash=v1.hash, optimizer_notes="iter 1")
+
+    res = client.get("/api/prompts")
+    assert res.status_code == 200
+    hashes = {p["hash"] for p in res.json()}
+    assert v1.hash in hashes
+    assert v2.hash in hashes
+
+    res2 = client.get(f"/api/prompts/{v2.hash}/lineage")
+    assert res2.status_code == 200
+    chain = res2.json()
+    assert len(chain) == 2
+    assert chain[0]["hash"] == v2.hash
+    assert chain[1]["hash"] == v1.hash
+
+
+def test_get_lineage_404(client):
+    res = client.get("/api/prompts/nonexistent/lineage")
+    assert res.status_code == 404
