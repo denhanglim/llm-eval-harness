@@ -104,3 +104,20 @@ class ResultsStore:
             )
             for r in rows
         ]
+
+    def list_runs(self) -> list[dict]:
+        rows = self._conn.execute("""
+            SELECT
+                o.run_id,
+                o.prompt_hash,
+                o.model,
+                COUNT(DISTINCT o.case_id) AS case_count,
+                COALESCE(AVG(s.value), 0.0) AS avg_score,
+                COALESCE(SUM(o.cost_usd), 0.0) AS total_cost,
+                MAX(o.created_at) AS created_at
+            FROM outputs o
+            LEFT JOIN scores s ON o.run_id = s.run_id AND o.case_id = s.case_id
+            GROUP BY o.run_id
+            ORDER BY MAX(o.created_at) DESC
+        """).fetchall()
+        return [dict(r) for r in rows]

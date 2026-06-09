@@ -67,3 +67,29 @@ def test_get_scores_for_prompt(store):
         ))
     scores = store.get_scores_for_prompt("hashA")
     assert len(scores) == 3
+
+
+def test_list_runs_empty(store):
+    assert store.list_runs() == []
+
+
+def test_list_runs_returns_summary(store):
+    store.save_output(RunOutput(
+        run_id="r1", case_id="c1", prompt_hash="abc", model="haiku",
+        output="hi", input_tokens=10, output_tokens=5, cost_usd=0.001,
+        created_at="2026-06-09T00:00:00+00:00"
+    ))
+    store.save_score(Score(
+        run_id="r1", case_id="c1",
+        scorer_type=ScoreType.EXACT_MATCH, value=1.0
+    ))
+    runs = store.list_runs()
+    assert len(runs) == 1
+    r = runs[0]
+    assert r["run_id"] == "r1"
+    assert r["prompt_hash"] == "abc"
+    assert r["model"] == "haiku"
+    assert r["case_count"] == 1
+    assert abs(r["avg_score"] - 1.0) < 1e-9
+    assert abs(r["total_cost"] - 0.001) < 1e-9
+    assert "created_at" in r
