@@ -7,7 +7,7 @@ router = APIRouter()
 
 
 def _parse_cases(path: Path) -> list[dict]:
-    data = yaml.safe_load(path.read_text())
+    data = yaml.safe_load(path.read_text()) or {}
     return data.get("cases", [])
 
 
