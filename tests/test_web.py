@@ -189,3 +189,29 @@ def test_get_prompts_and_lineage(client, deps):
 def test_get_lineage_404(client):
     res = client.get("/api/prompts/nonexistent/lineage")
     assert res.status_code == 404
+
+
+def test_optimize_start_returns_started(client):
+    res = client.post("/api/optimize/start", json={
+        "system_prompt": "Be helpful.",
+        "cases_path": "examples/cases.yaml",
+        "model": "claude-haiku-4-5",
+        "runner_type": "anthropic",
+        "optimizer_model": "claude-sonnet-4-6",
+        "max_iterations": 1,
+        "budget": None,
+    })
+    # Route exists and validates input — may return 200 or 409 if loop is already running
+    assert res.status_code in (200, 409)
+
+
+def test_optimize_stop_when_idle(client):
+    res = client.post("/api/optimize/stop")
+    assert res.status_code == 200
+    assert res.json()["stopped"] is True
+
+
+def test_optimize_promote_when_idle(client):
+    res = client.post("/api/optimize/promote", json={"prompt_hash": "abc123"})
+    assert res.status_code == 200
+    assert res.json()["promoted"] == "abc123"
