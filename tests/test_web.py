@@ -9,7 +9,8 @@ from evals.registry import PromptRegistry
 def deps(tmp_path):
     store = ResultsStore(tmp_path / "test.db")
     registry = PromptRegistry(tmp_path / "prompts")
-    return store, registry, Path("examples/cases.yaml")
+    yield store, registry, Path("examples/cases.yaml")
+    store._conn.close()
 
 
 @pytest.fixture
