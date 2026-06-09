@@ -112,12 +112,12 @@ class ResultsStore:
                 o.prompt_hash,
                 o.model,
                 COUNT(DISTINCT o.case_id) AS case_count,
-                COALESCE(AVG(s.value), 0.0) AS avg_score,
+                COALESCE(AVG(s.value), 0.0) AS avg_score,  -- one score per (run_id, case_id) in practice
                 COALESCE(SUM(o.cost_usd), 0.0) AS total_cost,
                 MAX(o.created_at) AS created_at
             FROM outputs o
             LEFT JOIN scores s ON o.run_id = s.run_id AND o.case_id = s.case_id
-            GROUP BY o.run_id
+            GROUP BY o.run_id, o.prompt_hash, o.model
             ORDER BY MAX(o.created_at) DESC
         """).fetchall()
         return [dict(r) for r in rows]
