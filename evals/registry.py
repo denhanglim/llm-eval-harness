@@ -3,7 +3,8 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 from typing import Optional
-from evals.schema import PromptVersion
+
+from evals.schema import PromptStatus, PromptVersion
 
 
 class PromptRegistry:
@@ -19,8 +20,12 @@ class PromptRegistry:
         system_prompt: str,
         parent_hash: Optional[str] = None,
         optimizer_notes: Optional[str] = None,
+        origin: str = "human",
+        status: Optional[str] = None,
     ) -> PromptVersion:
-        version = PromptVersion.from_prompt(system_prompt, parent_hash, optimizer_notes)
+        version = PromptVersion.from_prompt(
+            system_prompt, parent_hash, optimizer_notes, origin=origin, status=status
+        )
         self._file(version.hash).write_text(json.dumps(asdict(version), indent=2))
         return version
 
@@ -29,6 +34,19 @@ class PromptRegistry:
         if not f.exists():
             raise FileNotFoundError(f"Prompt hash not found: {hash}")
         return PromptVersion(**json.loads(f.read_text()))
+
+    def set_status(self, hash: str, status: str) -> PromptVersion:
+        PromptStatus(status)  # validate
+        version = self.load(hash)
+        version.status = status
+        self._file(version.hash).write_text(json.dumps(asdict(version), indent=2))
+        return version
+
+    def approve(self, hash: str) -> PromptVersion:
+        return self.set_status(hash, PromptStatus.APPROVED.value)
+
+    def reject(self, hash: str) -> PromptVersion:
+        return self.set_status(hash, PromptStatus.REJECTED.value)
 
     def list_lineage(self, hash: str) -> list[PromptVersion]:
         versions = []
@@ -40,4 +58,7 @@ class PromptRegistry:
         return versions
 
     def list_all(self) -> list[PromptVersion]:
-        return [PromptVersion(**json.loads(f.read_text())) for f in self.path.glob("*.json")]
+        versions = [
+            PromptVersion(**json.loads(f.read_text())) for f in self.path.glob("*.json")
+        ]
+        return sorted(versions, key=lambda v: v.created_at, reverse=True)

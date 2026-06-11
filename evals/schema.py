@@ -24,6 +24,12 @@ class Split(str, Enum):
     HOLDOUT = "holdout"
 
 
+class PromptStatus(str, Enum):
+    CANDIDATE = "candidate"   # proposed (usually by the optimizer), awaiting human review
+    APPROVED = "approved"     # passed the human gate
+    REJECTED = "rejected"     # explicitly declined
+
+
 @dataclass
 class ScoringRubric:
     scorer_type: ScoreType
@@ -59,21 +65,31 @@ class PromptVersion:
     created_at: str
     parent_hash: Optional[str] = None
     optimizer_notes: Optional[str] = None
+    origin: str = "human"        # "human" | "optimizer"
+    status: str = "candidate"    # see PromptStatus
 
     @staticmethod
     def from_prompt(
         system_prompt: str,
         parent_hash: Optional[str] = None,
         optimizer_notes: Optional[str] = None,
+        origin: str = "human",
+        status: Optional[str] = None,
     ) -> "PromptVersion":
         from datetime import datetime, timezone
         h = hashlib.sha256(system_prompt.encode()).hexdigest()[:12]
+        if status is None:
+            # Human-written prompts pass the gate implicitly; optimizer
+            # proposals must be reviewed before promotion.
+            status = PromptStatus.APPROVED.value if origin == "human" else PromptStatus.CANDIDATE.value
         return PromptVersion(
             hash=h,
             system_prompt=system_prompt,
             created_at=datetime.now(timezone.utc).isoformat(),
             parent_hash=parent_hash,
             optimizer_notes=optimizer_notes,
+            origin=origin,
+            status=status,
         )
 
 
@@ -88,6 +104,7 @@ class RunOutput:
     output_tokens: int
     cost_usd: float
     created_at: str
+    cached: bool = False
 
 
 @dataclass
