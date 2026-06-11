@@ -113,9 +113,10 @@ def seed(store_path: Path, registry_path: Path) -> dict:
         run_start = now - timedelta(days=days_ago)
         store.save_run_meta(run_id, kind=kind, prompt_hash=version.hash, model=model)
         for i, (case_id, scorer, input_text, good, weak) in enumerate(_CASES):
-            value = max(0.02, min(1.0, rng.gauss(mean, 0.16)))
             if scorer in (ScoreType.EXACT_MATCH, ScoreType.STRUCTURED):
-                value = 1.0 if value >= 0.5 else 0.0
+                value = 1.0 if rng.random() < mean else 0.0
+            else:
+                value = max(0.05, min(0.98, rng.gauss(mean, 0.1)))
             output = good if value >= 0.5 else weak
             in_tok = rng.randint(140, 420)
             out_tok = rng.randint(30, 160)
