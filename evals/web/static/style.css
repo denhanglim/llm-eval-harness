@@ -46,7 +46,14 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  overflow-x: clip;
 }
+
+pre, code, .hash { overflow-wrap: anywhere; }
+
+/* Grid/flex children may never force the page wider than the viewport. */
+.stat, .kv, .queue-item, .case-tile, .drift-card, .costbar,
+.case-body, .io-block, .opt-feed, .lineage-item { min-width: 0; }
 
 ::selection { background: var(--accent); color: #fff; }
 
