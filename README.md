@@ -33,7 +33,7 @@ dashboard. No accounts, no cloud, no build step.
 ## Install
 
 ```bash
-git clone https://github.com/dennislimbu/llm-eval-harness
+git clone https://github.com/denhanglim/llm-eval-harness
 cd llm-eval-harness
 pip install -e .
 ```
