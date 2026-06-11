@@ -105,6 +105,7 @@ class RunOutput:
     cost_usd: float
     created_at: str
     cached: bool = False
+    input: str = ""
 
 
 @dataclass

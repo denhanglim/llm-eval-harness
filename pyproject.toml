@@ -4,24 +4,36 @@ build-backend = "hatchling.build"
 
 [project]
 name = "llm-eval-harness"
-version = "0.1.0"
-requires-python = ">=3.11"
+version = "1.0.0"
+description = "Structured evaluation + self-improving prompt optimisation for LLM applications"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+keywords = ["llm", "evals", "evaluation", "prompt-engineering", "anthropic", "ollama"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 dependencies = [
-    "anthropic>=0.25.0",
+    "anthropic>=0.40.0",
     "httpx>=0.27.0",
     "pyyaml>=6.0",
     "rich>=13.0",
-    "sentence-transformers>=3.0",
     "jsonschema>=4.0",
     "click>=8.1",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "pytest-cov", "ruff", "pytest-httpx"]
-web = ["fastapi>=0.110", "uvicorn>=0.29", "python-multipart>=0.0.9"]
+semantic = ["sentence-transformers>=3.0"]
 
 [project.scripts]
-eval = "evals.cli:cli"
+evalharness = "evals.cli:cli"
 
 [tool.hatch.build.targets.wheel]
 packages = ["evals"]

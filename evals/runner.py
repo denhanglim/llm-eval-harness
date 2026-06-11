@@ -18,6 +18,25 @@ def _cache_key(model: str, system_prompt: str, user_message: str) -> str:
     return hashlib.sha256(payload.encode()).hexdigest()[:32]
 
 
+def estimate_run_cost(
+    cases: list[TestCase],
+    runner,
+    system_prompt: str = "",
+    max_output_tokens: int = 512,
+) -> float:
+    """Upper-bound estimate: rendered input at ~4 chars/token plus an assumed
+    max_output_tokens of output per case."""
+    total = 0.0
+    for case in cases:
+        try:
+            rendered = case.render_input()
+        except KeyError:
+            rendered = case.input_template
+        input_tokens = (len(system_prompt) + len(rendered)) // 4 + 16
+        total += runner.estimate_cost(input_tokens, max_output_tokens)
+    return total
+
+
 class EvalRunner:
     def __init__(self, store_path: Path, registry_path: Path):
         self.store = ResultsStore(store_path)
@@ -30,17 +49,7 @@ class EvalRunner:
         system_prompt: str = "",
         max_output_tokens: int = 512,
     ) -> float:
-        """Upper-bound estimate: rendered input at ~4 chars/token plus an
-        assumed max_output_tokens of output per case."""
-        total = 0.0
-        for case in cases:
-            try:
-                rendered = case.render_input()
-            except KeyError:
-                rendered = case.input_template
-            input_tokens = (len(system_prompt) + len(rendered)) // 4 + 16
-            total += runner.estimate_cost(input_tokens, max_output_tokens)
-        return total
+        return estimate_run_cost(cases, runner, system_prompt, max_output_tokens)
 
     def run(
         self,
@@ -142,6 +151,7 @@ class EvalRunner:
                     cost_usd=cost,
                     created_at=datetime.now(timezone.utc).isoformat(),
                     cached=cached,
+                    input=case.render_input(),
                 ))
                 self.store.save_score(score)
                 if on_case_done:

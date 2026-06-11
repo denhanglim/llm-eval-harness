@@ -26,6 +26,7 @@ class ResultsStore:
                     run_id TEXT, case_id TEXT, prompt_hash TEXT, model TEXT,
                     output TEXT, input_tokens INTEGER, output_tokens INTEGER,
                     cost_usd REAL, created_at TEXT, cached INTEGER DEFAULT 0,
+                    input TEXT DEFAULT '',
                     PRIMARY KEY (run_id, case_id)
                 );
                 CREATE TABLE IF NOT EXISTS scores (
@@ -49,10 +50,14 @@ class ResultsStore:
                 );
             """)
             # Older databases predate the cached column.
-            try:
-                self._conn.execute("ALTER TABLE outputs ADD COLUMN cached INTEGER DEFAULT 0")
-            except sqlite3.OperationalError:
-                pass
+            for ddl in (
+                "ALTER TABLE outputs ADD COLUMN cached INTEGER DEFAULT 0",
+                "ALTER TABLE outputs ADD COLUMN input TEXT DEFAULT ''",
+            ):
+                try:
+                    self._conn.execute(ddl)
+                except sqlite3.OperationalError:
+                    pass
             self._conn.commit()
 
     # -- outputs / scores / feedback ------------------------------------------
@@ -62,11 +67,11 @@ class ResultsStore:
             self._conn.execute(
                 """INSERT OR REPLACE INTO outputs
                    (run_id, case_id, prompt_hash, model, output, input_tokens,
-                    output_tokens, cost_usd, created_at, cached)
-                   VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                    output_tokens, cost_usd, created_at, cached, input)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
                 [output.run_id, output.case_id, output.prompt_hash, output.model,
                  output.output, output.input_tokens, output.output_tokens,
-                 output.cost_usd, output.created_at, int(output.cached)],
+                 output.cost_usd, output.created_at, int(output.cached), output.input],
             )
             self._conn.commit()
 
