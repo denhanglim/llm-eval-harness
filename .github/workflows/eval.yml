@@ -1,4 +1,4 @@
-name: Eval Suite
+name: CI
 
 on:
   push:
@@ -9,21 +9,26 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v4
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: ${{ matrix.python-version }}
 
       - name: Install dependencies
         run: pip install -e ".[dev]"
 
       - name: Run unit tests
-        run: pytest tests/ -v --cov=evals --cov-report=term-missing
+        run: pytest tests/ -q
 
-  eval:
+  # Quality gate against a live model. Runs only on main and only when the
+  # repo has an ANTHROPIC_API_KEY secret configured.
+  eval-gate:
     runs-on: ubuntu-latest
     needs: test
     if: github.ref == 'refs/heads/main'
@@ -33,20 +38,23 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install -e ".[dev]"
+        run: pip install -e .
 
-      - name: Run eval suite (CI mode, train split only)
+      - name: Eval regression gate
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          eval --db ci_results.db loop \
-            --prompt "You are a helpful, concise assistant." \
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "No ANTHROPIC_API_KEY secret — skipping live eval gate."
+            exit 0
+          fi
+          echo "You are a helpful, concise assistant." > /tmp/prompt.txt
+          evalharness ci \
+            --prompt-file /tmp/prompt.txt \
             --cases examples/cases.yaml \
             --model claude-haiku-4-5 \
-            --runner-type anthropic \
-            --max-iterations 1 \
-            --no-interactive
-        continue-on-error: true
+            --min-score 0.5 \
+            --budget 0.50

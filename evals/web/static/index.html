@@ -3,183 +3,50 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LLM Eval Harness</title>
+  <title>Eval Harness — structured evaluation for LLM applications</title>
+  <meta name="description" content="Structured evaluation and self-improving prompt optimisation for LLM applications.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Schibsted+Grotesk:ital,wght@0,400;0,500;0,700;1,400&family=Spline+Sans+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80' font-family='serif' font-style='italic'>e</text></svg>">
 </head>
-<body>
+<body data-view="overview">
 
-<nav class="topnav">
-  <div class="nav-brand"><span>eval</span> harness</div>
-  <div class="nav-tab active" data-tab="dashboard">Dashboard</div>
-  <div class="nav-tab" data-tab="runs">Runs</div>
-  <div class="nav-tab" data-tab="cases">Test Cases</div>
-  <div class="nav-tab" data-tab="prompts">Prompts</div>
-  <div class="nav-tab" data-tab="optimize">Optimize</div>
-</nav>
+  <a class="skip-link" href="#main">Skip to content</a>
 
-<!-- DASHBOARD -->
-<div id="tab-dashboard" class="tab-content active">
-  <div class="page">
-    <div class="page-header">
-      <div class="page-title">Dashboard</div>
-    </div>
-    <div class="stat-cards" id="dash-stats">
-      <div class="stat-card"><div class="stat-value" id="stat-runs">—</div><div class="stat-label">Total Runs</div></div>
-      <div class="stat-card"><div class="stat-value" id="stat-score">—</div><div class="stat-label">Avg Score</div></div>
-      <div class="stat-card"><div class="stat-value" id="stat-cost">—</div><div class="stat-label">Total Cost</div></div>
-      <div class="stat-card"><div class="stat-value" id="stat-cases">—</div><div class="stat-label">Test Cases</div></div>
-    </div>
-    <div class="card" style="margin-top:20px;">
-      <div class="card-title">Recent Runs</div>
-      <table class="runs-table" id="dash-runs-table">
-        <thead><tr><th>Run ID</th><th>Prompt</th><th>Model</th><th>Cases</th><th>Avg Score</th><th>Cost</th><th>Date</th></tr></thead>
-        <tbody id="dash-runs-body"><tr><td colspan="7" class="empty-row">No runs yet.</td></tr></tbody>
-      </table>
-    </div>
-    <div style="margin-top:16px; text-align:right;">
-      <button class="btn-primary" onclick="switchTab('optimize')">Go to Optimize →</button>
-    </div>
-  </div>
-</div>
+  <canvas id="field" aria-hidden="true"></canvas>
 
-<!-- RUNS -->
-<div id="tab-runs" class="tab-content">
-  <div class="page">
-    <div id="runs-list-view">
-      <div class="page-header">
-        <div class="page-title">Runs</div>
-      </div>
-      <div class="card">
-        <table class="runs-table" id="runs-table">
-          <thead><tr><th>Run ID</th><th>Prompt</th><th>Model</th><th>Cases</th><th>Avg Score</th><th>Cost</th><th>Date</th></tr></thead>
-          <tbody id="runs-body"><tr><td colspan="7" class="empty-row">No runs yet.</td></tr></tbody>
-        </table>
-      </div>
-    </div>
-    <div id="runs-detail-view" style="display:none;"></div>
-  </div>
-</div>
+  <header class="topbar">
+    <a class="wordmark" href="#/overview">
+      <span class="wordmark-serif">Eval</span><span class="wordmark-slash">/</span><span class="wordmark-mono">HARNESS</span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Primary">
+      <a href="#/overview" data-route="overview">Overview</a>
+      <a href="#/runs" data-route="runs">Runs</a>
+      <a href="#/prompts" data-route="prompts">Prompts</a>
+      <a href="#/optimize" data-route="optimize">Optimize</a>
+      <a href="#/drift" data-route="drift">Drift</a>
+      <a href="#/cases" data-route="cases">Cases</a>
+    </nav>
+    <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false">
+      <span></span><span></span>
+    </button>
+  </header>
 
-<!-- CASES -->
-<div id="tab-cases" class="tab-content">
-  <div class="page">
-    <div class="page-header">
-      <div class="page-title">Test Cases</div>
-    </div>
-    <div class="card">
-      <table class="runs-table" id="cases-table">
-        <thead><tr><th>ID</th><th>Split</th><th>Scorer</th><th>Input Template</th></tr></thead>
-        <tbody id="cases-body"><tr><td colspan="4" class="empty-row">Loading…</td></tr></tbody>
-      </table>
-    </div>
-    <div id="case-detail-panel" class="detail-panel" style="display:none;"></div>
-  </div>
-</div>
+  <main id="main" tabindex="-1"></main>
 
-<!-- PROMPTS -->
-<div id="tab-prompts" class="tab-content">
-  <div class="page">
-    <div class="page-header">
-      <div class="page-title">Prompts</div>
-    </div>
-    <div class="card">
-      <table class="runs-table" id="prompts-table">
-        <thead><tr><th>Hash</th><th>Created</th><th>Parent</th><th>Notes</th></tr></thead>
-        <tbody id="prompts-body"><tr><td colspan="4" class="empty-row">No prompts yet.</td></tr></tbody>
-      </table>
-    </div>
-    <div id="lineage-panel" class="detail-panel" style="display:none;"></div>
-  </div>
-</div>
+  <footer class="footer">
+    <span class="footer-mark"><em>Eval</em>/HARNESS</span>
+    <span class="footer-note">local-first · anthropic + ollama · MIT</span>
+    <a class="footer-link" href="https://github.com/dennislimbu/llm-eval-harness" rel="noopener">github</a>
+  </footer>
 
-<!-- OPTIMIZE -->
-<div id="tab-optimize" class="tab-content">
-  <div class="page">
-    <div class="page-header">
-      <div class="page-title">Optimize</div>
-      <div class="page-sub">Self-learning prompt optimization loop</div>
-    </div>
-    <div class="two-col">
-
-      <!-- Config panel -->
-      <div class="card" style="align-self:start;">
-        <div class="card-title">Config</div>
-        <div class="field">
-          <label>System Prompt</label>
-          <textarea id="opt-prompt" rows="4" placeholder="You are a helpful assistant."></textarea>
-        </div>
-        <div class="field">
-          <label>Cases File</label>
-          <input type="text" id="opt-cases" value="examples/cases.yaml">
-        </div>
-        <div class="field">
-          <label>Runner Type</label>
-          <select id="opt-runner">
-            <option value="anthropic">Anthropic</option>
-            <option value="ollama">Ollama (local)</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>Model</label>
-          <input type="text" id="opt-model" value="claude-haiku-4-5">
-        </div>
-        <div class="field">
-          <label>Optimizer Model</label>
-          <input type="text" id="opt-optimizer-model" value="claude-sonnet-4-6">
-        </div>
-        <div class="field-row">
-          <div class="field">
-            <label>Max Iterations</label>
-            <input type="number" id="opt-iterations" value="5" min="1" max="20">
-          </div>
-          <div class="field">
-            <label>Budget (USD)</label>
-            <input type="number" id="opt-budget" placeholder="no limit" step="0.01">
-          </div>
-        </div>
-        <button class="btn-run" id="btn-run-loop" onclick="startLoop()">Run Loop</button>
-      </div>
-
-      <!-- Live panel -->
-      <div class="run-panel" id="live-panel">
-        <div class="card">
-          <div class="stats-row">
-            <div class="mini-stat"><span class="mini-val" id="live-score">—</span><span class="mini-label">Avg Score</span></div>
-            <div class="mini-stat"><span class="mini-val" id="live-cases">0</span><span class="mini-label">Cases Run</span></div>
-            <div class="mini-stat"><span class="mini-val" id="live-cost">$0.000</span><span class="mini-label">Cost</span></div>
-            <div class="mini-stat"><span class="mini-val mono" id="live-hash">—</span><span class="mini-label">Prompt Hash</span></div>
-          </div>
-          <div style="margin-top:12px;">
-            <div class="progress-row">
-              <span class="progress-label">Iteration</span>
-              <div class="progress-bar-wrap"><div class="progress-bar" id="prog-iter" style="width:0%"></div></div>
-              <span class="progress-pct" id="prog-iter-text">0/0</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="run-split">
-          <div class="log-feed" id="log-feed"><span class="log-running">Waiting for run…</span></div>
-          <div class="chart-wrap">
-            <div class="chart-title">Scores per Case</div>
-            <div class="chart-bars" id="chart-bars"></div>
-          </div>
-        </div>
-
-        <div class="card promote-card" id="promote-card" style="display:none;">
-          <div class="card-title">Proposed Prompt</div>
-          <pre class="promote-preview" id="promote-preview"></pre>
-          <div style="display:flex; gap:8px; margin-top:12px;">
-            <button class="btn-primary" id="btn-promote" onclick="promotePrompt()">Promote</button>
-            <button class="btn-secondary" onclick="skipPrompt()">Skip</button>
-          </div>
-        </div>
-      </div>
-
-    </div>
-  </div>
-</div>
-
-<script src="/app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <script src="/app.js" defer></script>
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+  </script>
+  <script type="module" src="/scene.js"></script>
 </body>
 </html>

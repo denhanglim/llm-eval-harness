@@ -20,6 +20,7 @@ def get_run(run_id: str, store: ResultsStore = Depends(get_store)):
     feedback = store.get_feedback(run_id)
     return {
         "run_id": run_id,
+        "meta": store.get_run_meta(run_id),
         "outputs": [asdict(o) for o in outputs],
         "scores": [
             {**asdict(s), "scorer_type": s.scorer_type.value}

@@ -226,6 +226,13 @@ def promote(req: PromoteRequest):
     return {"promoted": req.prompt_hash}
 
 
+@router.post("/api/optimize/skip")
+def skip_proposal():
+    """Decline the pending proposal and let the loop continue."""
+    _state["decision_queue"].put({"action": "skip"})
+    return {"skipped": True}
+
+
 @router.post("/api/optimize/stop")
 def stop_optimize():
     _state["stop_requested"] = True
